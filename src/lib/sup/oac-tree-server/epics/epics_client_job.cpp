@@ -197,6 +197,8 @@ EPICSClientJobImpl::EPICSClientJobImpl(IJobManager& job_manager, sup::dto::uint3
   auto job_prefix = CreateJobPrefix(server_prefix, job_idx);
   m_job_info = std::make_unique<sup::oac_tree::JobInfo>(m_job_manager.GetJobInfo(job_idx));
   InitializeJobAndVariables(*m_anyvalue_io, job_prefix, m_job_info->GetNumberOfVariables());
+  // Explicit, also for a job without instructions (zero instructions):
+  job_info_io.InitNumberOfInstructions(m_job_info->GetNumberOfInstructions());
   InitializeInstructions(*m_anyvalue_io, job_prefix, m_job_info->GetNumberOfInstructions());
 }
 

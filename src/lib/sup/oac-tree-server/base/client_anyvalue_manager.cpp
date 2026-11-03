@@ -60,7 +60,6 @@ ClientAnyValueManager::~ClientAnyValueManager() = default;
 
 bool ClientAnyValueManager::AddAnyValues(const NameAnyValueSet& name_value_set)
 {
-  sup::dto::uint32 n_instr = 0;
   for (auto& [name, value] : name_value_set)
   {
     if (m_cb_map.find(name) != m_cb_map.end())
@@ -68,17 +67,9 @@ bool ClientAnyValueManager::AddAnyValues(const NameAnyValueSet& name_value_set)
       return false;
     }
     auto value_name_info = ParseValueName(name);
-    if (value_name_info.val_type == ValueNameType::kInstruction)
-    {
-      ++n_instr;
-    }
     auto cb = CreateCallback(value_name_info);
     cb(m_job_info_io, value);
     m_cb_map[name] = cb;
-  }
-  if (n_instr > 0)
-  {
-    m_job_info_io.InitNumberOfInstructions(n_instr);
   }
   return true;
 }

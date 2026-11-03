@@ -108,6 +108,8 @@ TEST_F(EPICSClientJobTests, JobCommands)
   EXPECT_TRUE(IsConnected(*m_client_mgr));
   sup::dto::uint32 job_id{0};
   auto job_0 = m_client_mgr->CreateJob(job_id, m_job_info_io);
+  // The client job info IO is told the number of instructions explicitly on construction
+  EXPECT_EQ(m_job_info_io.m_n_instr, 5u);
 
   EXPECT_TRUE(job_0->WaitForConnection(std::chrono::milliseconds(1000)));
 

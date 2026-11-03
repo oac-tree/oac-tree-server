@@ -73,9 +73,10 @@ TEST_F(JobInfoIOServerClientTest, Construction)
 TEST_F(JobInfoIOServerClientTest, InitNrInstructions)
 {
   // When InitNumberOfInstructions is called, there will be additional calls to
-  // InitNumberOfInstructions and InstructionStateUpdated.
+  // InstructionStateUpdated. The client side is told the number of instructions explicitly
+  // (not through the AnyValue manager), so no InitNumberOfInstructions call is expected.
   unsigned nr_instr = 10u;
-  EXPECT_CALL(m_test_job_info_io, InitNumberOfInstructions(10)).Times(Exactly(1));
+  EXPECT_CALL(m_test_job_info_io, InitNumberOfInstructions(_)).Times(0);
   InstructionState initial_instr_state{ false, sup::oac_tree::ExecutionStatus::NOT_STARTED };
   EXPECT_CALL(m_test_job_info_io, InstructionStateUpdated(_, initial_instr_state)).Times(Exactly(nr_instr));
   EXPECT_CALL(m_test_job_info_io, JobStateUpdated(_)).Times(Exactly(1));
@@ -98,7 +99,6 @@ TEST_F(JobInfoIOServerClientTest, InstructionStateUpdated)
   unsigned nr_instr = 10u;
   InstructionState initial_instr_state{ false, sup::oac_tree::ExecutionStatus::NOT_STARTED };
   InstructionState instr_state{ true, sup::oac_tree::ExecutionStatus::NOT_FINISHED };
-  EXPECT_CALL(m_test_job_info_io, InitNumberOfInstructions(10)).Times(Exactly(1));
   EXPECT_CALL(m_test_job_info_io, JobStateUpdated(_)).Times(Exactly(1));
   EXPECT_CALL(m_test_job_info_io, PutValue(_, _)).Times(Exactly(1));
   EXPECT_CALL(m_test_job_info_io, Message(_)).Times(Exactly(1));
@@ -123,7 +123,6 @@ TEST_F(JobInfoIOServerClientTest, VariableUpdated)
   // VariableUpdated of the mock class.
   unsigned nr_instr = 10u;
   sup::dto::AnyValue var_value{ sup::dto::UnsignedInteger64Type, 42u };
-  EXPECT_CALL(m_test_job_info_io, InitNumberOfInstructions(10)).Times(Exactly(1));
   InstructionState initial_instr_state{ false, sup::oac_tree::ExecutionStatus::NOT_STARTED };
   EXPECT_CALL(m_test_job_info_io, InstructionStateUpdated(_, initial_instr_state)).Times(Exactly(nr_instr));
   EXPECT_CALL(m_test_job_info_io, VariableUpdated(2, var_value, true)).Times(Exactly(1));
@@ -148,7 +147,6 @@ TEST_F(JobInfoIOServerClientTest, JobStateUpdated)
   unsigned nr_instr = 10u;
   sup::oac_tree::JobState initial_job_state = sup::oac_tree::JobState::kInitial;
   sup::oac_tree::JobState new_job_state = sup::oac_tree::JobState::kSucceeded;
-  EXPECT_CALL(m_test_job_info_io, InitNumberOfInstructions(10)).Times(Exactly(1));
   InstructionState initial_instr_state{ false, sup::oac_tree::ExecutionStatus::NOT_STARTED };
   EXPECT_CALL(m_test_job_info_io, InstructionStateUpdated(_, initial_instr_state)).Times(Exactly(nr_instr));
   EXPECT_CALL(m_test_job_info_io, PutValue(_, _)).Times(Exactly(1));
@@ -176,7 +174,6 @@ TEST_F(JobInfoIOServerClientTest, PutValue)
   unsigned nr_instr = 10u;
   const std::string description = "Look at this value!";
   sup::dto::AnyValue new_value{ sup::dto::UnsignedInteger64Type, 42u };
-  EXPECT_CALL(m_test_job_info_io, InitNumberOfInstructions(10)).Times(Exactly(1));
   InstructionState initial_instr_state{ false, sup::oac_tree::ExecutionStatus::NOT_STARTED };
   EXPECT_CALL(m_test_job_info_io, InstructionStateUpdated(_, initial_instr_state)).Times(Exactly(nr_instr));
   EXPECT_CALL(m_test_job_info_io, JobStateUpdated(_)).Times(Exactly(1));
@@ -203,7 +200,6 @@ TEST_F(JobInfoIOServerClientTest, Message)
   // Message of the mock class.
   unsigned nr_instr = 10u;
   const std::string message = "This is an important message!";
-  EXPECT_CALL(m_test_job_info_io, InitNumberOfInstructions(10)).Times(Exactly(1));
   InstructionState initial_instr_state{ false, sup::oac_tree::ExecutionStatus::NOT_STARTED };
   EXPECT_CALL(m_test_job_info_io, InstructionStateUpdated(_, initial_instr_state)).Times(Exactly(nr_instr));
   EXPECT_CALL(m_test_job_info_io, JobStateUpdated(_)).Times(Exactly(1));
@@ -231,7 +227,6 @@ TEST_F(JobInfoIOServerClientTest, Log)
   unsigned nr_instr = 10u;
   auto severity = sup::oac_tree::log::SUP_SEQ_LOG_CRIT;
   const std::string message = "A critical issue was detected!";
-  EXPECT_CALL(m_test_job_info_io, InitNumberOfInstructions(10)).Times(Exactly(1));
   InstructionState initial_instr_state{ false, sup::oac_tree::ExecutionStatus::NOT_STARTED };
   EXPECT_CALL(m_test_job_info_io, InstructionStateUpdated(_, initial_instr_state)).Times(Exactly(nr_instr));
   EXPECT_CALL(m_test_job_info_io, JobStateUpdated(_)).Times(Exactly(1));
@@ -258,7 +253,6 @@ TEST_F(JobInfoIOServerClientTest, BreakpointInstructionUpdated)
   // BreakpointInstructionUpdated of the mock class.
   unsigned nr_instr = 10u;
   const std::string message = "A critical issue was detected!";
-  EXPECT_CALL(m_test_job_info_io, InitNumberOfInstructions(10)).Times(Exactly(1));
   InstructionState initial_instr_state{ false, sup::oac_tree::ExecutionStatus::NOT_STARTED };
   EXPECT_CALL(m_test_job_info_io, InstructionStateUpdated(_, initial_instr_state)).Times(Exactly(nr_instr));
   EXPECT_CALL(m_test_job_info_io, JobStateUpdated(_)).Times(Exactly(1));
@@ -287,7 +281,6 @@ TEST_F(JobInfoIOServerClientTest, GetUserValue)
   unsigned nr_instr = 10u;
   const std::string description = "Please provide me some value";
   sup::dto::AnyValue user_val{ sup::dto::UnsignedInteger64Type, 42u };
-  EXPECT_CALL(m_test_job_info_io, InitNumberOfInstructions(10)).Times(Exactly(1));
   InstructionState initial_instr_state{ false, sup::oac_tree::ExecutionStatus::NOT_STARTED };
   EXPECT_CALL(m_test_job_info_io, InstructionStateUpdated(_, initial_instr_state)).Times(Exactly(nr_instr));
   EXPECT_CALL(m_test_job_info_io, JobStateUpdated(_)).Times(Exactly(1));
@@ -316,7 +309,6 @@ TEST_F(JobInfoIOServerClientTest, GetUserChoice)
   const std::vector<std::string> choices{ "vanilla", "strawberry", "chocolate"};
   sup::dto::AnyValue metadata{ sup::dto::StringType, "Choose your favorite flavour"};
   int choice = 2;
-  EXPECT_CALL(m_test_job_info_io, InitNumberOfInstructions(10)).Times(Exactly(1));
   InstructionState initial_instr_state{ false, sup::oac_tree::ExecutionStatus::NOT_STARTED };
   EXPECT_CALL(m_test_job_info_io, InstructionStateUpdated(_, initial_instr_state)).Times(Exactly(nr_instr));
   EXPECT_CALL(m_test_job_info_io, JobStateUpdated(_)).Times(Exactly(1));
@@ -339,7 +331,6 @@ TEST_F(JobInfoIOServerClientTest, ProcedureTicked)
 {
   // Procedure ticks are not forwarded over the network!
   unsigned nr_instr = 10u;
-  EXPECT_CALL(m_test_job_info_io, InitNumberOfInstructions(10)).Times(Exactly(1));
   InstructionState initial_instr_state{ false, sup::oac_tree::ExecutionStatus::NOT_STARTED };
   EXPECT_CALL(m_test_job_info_io, InstructionStateUpdated(_, initial_instr_state)).Times(Exactly(nr_instr));
   EXPECT_CALL(m_test_job_info_io, JobStateUpdated(_)).Times(Exactly(1));
@@ -360,7 +351,6 @@ TEST_F(JobInfoIOServerClientTest, Interrupt)
 {
   // Procedure ticks are not forwarded over the network!
   unsigned nr_instr = 10u;
-  EXPECT_CALL(m_test_job_info_io, InitNumberOfInstructions(10)).Times(Exactly(1));
   InstructionState initial_instr_state{ false, sup::oac_tree::ExecutionStatus::NOT_STARTED };
   EXPECT_CALL(m_test_job_info_io, InstructionStateUpdated(_, initial_instr_state)).Times(Exactly(nr_instr));
   EXPECT_CALL(m_test_job_info_io, JobStateUpdated(_)).Times(Exactly(1));
