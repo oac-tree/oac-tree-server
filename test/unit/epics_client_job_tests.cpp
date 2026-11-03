@@ -28,6 +28,8 @@
 
 #include <sup/oac-tree/instruction_map.h>
 #include <sup/oac-tree/job_info_utils.h>
+#include <sup/oac-tree/procedure.h>
+#include <sup/oac-tree/variable_registry.h>
 #include <sup/oac-tree/sequence_parser.h>
 
 #include "unit_test_helper.h"
@@ -125,6 +127,33 @@ TEST_F(EPICSClientJobTests, JobCommands)
   EXPECT_NO_THROW(job_0->Pause());
   EXPECT_NO_THROW(job_0->Halt());
   EXPECT_NO_THROW(job_0->Reset());
+}
+
+//! A job for a procedure without instructions (workspace only), on its own server stack.
+TEST(EPICSClientJobWithoutInstructionsTest, WorkspaceOnlyProcedure)
+{
+  const std::string service_name = "Test::ClientJobWithoutInstructions";
+  auto server_factory = utils::CreateEPICSServerProtocolFactory(service_name, 1);
+  AutomationServer automation_server{*server_factory};
+  auto proc = std::make_unique<sup::oac_tree::Procedure>();
+  ASSERT_TRUE(proc->AddVariable("var", sup::oac_tree::GlobalVariableRegistry().Create("Local")));
+  ASSERT_NO_THROW(automation_server.AddJob(std::move(proc)));
+  auto main_server = server_factory->CreateMainServer(automation_server);
+
+  auto client_mgr = utils::CreateEPICSClientProtocolManager(service_name);
+  ASSERT_EQ(client_mgr->GetNumberOfJobs(), 1u);
+  UnitTestHelper::TestJobInfoIO job_info_io;
+  auto job = client_mgr->CreateJob(0, job_info_io);
+  ASSERT_NE(job.get(), nullptr);
+  EXPECT_TRUE(job->WaitForConnection(std::chrono::milliseconds(1000)));
+
+  EXPECT_EQ(job->GetInfo().GetRootInstructionInfo(), nullptr);
+  EXPECT_EQ(job->GetInfo().GetNumberOfInstructions(), 0u);
+  EXPECT_EQ(job->GetInfo().GetNumberOfVariables(), 1u);
+  EXPECT_EQ(job_info_io.m_n_instr, 0u);
+  EXPECT_NO_THROW(job->Start());
+  EXPECT_TRUE(job_info_io.WaitForJobState(JobState::kSucceeded, 1.0));
+  EXPECT_NO_THROW(job->Reset());
 }
 
 EPICSClientJobTests::EPICSClientJobTests()

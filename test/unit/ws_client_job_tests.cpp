@@ -27,6 +27,8 @@
 
 #include <sup/oac-tree/instruction_map.h>
 #include <sup/oac-tree/job_info_utils.h>
+#include <sup/oac-tree/procedure.h>
+#include <sup/oac-tree/variable_registry.h>
 #include <sup/oac-tree/sequence_parser.h>
 
 #include "unit_test_helper.h"
@@ -315,6 +317,52 @@ TEST_F(WSClientJobConstructorTest, ConstructorThrowsWhenJobIndexEqualToNumberOfJ
         WSClientJob job(m_job_manager, invalid_job_idx, m_job_info_io, m_context);
       },
       InvalidOperationException);
+}
+
+// A job without instructions (workspace only) can be followed by a client.
+TEST(WSClientJobSnapshotTest, ClientConnectingToJobWithoutInstructions)
+{
+  using StrictMockJobManager = ::testing::StrictMock<UnitTestHelper::MockJobManager>;
+
+  const auto test_port = g_next_test_port.fetch_add(1u);
+  sup::oac_tree::Procedure proc;
+  ASSERT_TRUE(proc.AddVariable("var", sup::oac_tree::GlobalVariableRegistry().Create("Local")));
+  sup::oac_tree::InstructionMap instr_map{nullptr};
+  const auto job_info = sup::oac_tree::utils::CreateJobInfo(proc, instr_map);
+  ASSERT_EQ(job_info.GetRootInstructionInfo(), nullptr);
+  StrictMockJobManager job_manager;
+
+  auto server_factory = utils::CreateWSServerProtocolFactory(test_port);
+  auto server_job_info_io = server_factory->CreateJobInfoIO(0u, job_info.GetNumberOfVariables());
+  auto main_server = server_factory->CreateMainServer(job_manager);
+
+  const auto job_state = JobState::kSucceeded;
+  const sup::dto::uint32 var_idx = 0u;
+  const sup::dto::AnyValue var_value{sup::dto::UnsignedInteger64Type, 42u};
+  server_job_info_io->InitNumberOfInstructions(job_info.GetNumberOfInstructions());
+  server_job_info_io->JobStateUpdated(job_state);
+  server_job_info_io->VariableUpdated(var_idx, var_value, true);
+
+  EXPECT_CALL(job_manager, GetServerPrefix())
+      .Times(Exactly(1))
+      .WillOnce(Return(kTestHost + ":" + std::to_string(test_port)));
+  EXPECT_CALL(job_manager, GetNumberOfJobs()).Times(Exactly(1)).WillOnce(Return(1u));
+  EXPECT_CALL(job_manager, GetJobInfo(0u)).Times(Exactly(1)).WillOnce(Return(job_info));
+
+  RecordingJobInfoIO client_io;
+  auto context = std::make_shared<WSClientContext>();
+  auto client_job = std::make_unique<WSClientJob>(job_manager, 0u, client_io, context);
+  ASSERT_TRUE(client_job->WaitForConnection(std::chrono::milliseconds(1000)));
+  EXPECT_EQ(client_job->GetInfo().GetRootInstructionInfo(), nullptr);
+  EXPECT_EQ(client_job->GetInfo().GetNumberOfInstructions(), 0u);
+
+  EXPECT_TRUE(client_io.WaitForJobState(job_state, 1.0));
+  EXPECT_TRUE(client_io.WaitForVariableValue(var_idx, var_value, true, 1.0));
+
+  client_job.reset();
+  main_server.reset();
+  server_job_info_io.reset();
+  server_factory.reset();
 }
 
 TEST_F(WSClientJobConstructorTest, MoveConstructionAndAssignment)

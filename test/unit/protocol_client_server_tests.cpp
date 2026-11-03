@@ -29,6 +29,8 @@
 
 #include <sup/oac-tree/instruction_map.h>
 #include <sup/oac-tree/job_info_utils.h>
+#include <sup/oac-tree/procedure.h>
+#include <sup/oac-tree/variable_registry.h>
 #include <sup/oac-tree/sequence_parser.h>
 
 #include <gtest/gtest.h>
@@ -108,6 +110,24 @@ TEST_F(ProtocolClientServerTest, GetJobInfo)
   EXPECT_CALL(m_job_manager, GetNumberOfJobs()).Times(Exactly(1)).WillOnce(Return(n_jobs));
   EXPECT_CALL(m_job_manager, GetJobInfo(job_id)).Times(Exactly(1)).WillOnce(Return(job_info));
   auto job_info_reply = m_client_job_manager.GetJobInfo(job_id);
+  EXPECT_EQ(job_info_reply, job_info);
+}
+
+TEST_F(ProtocolClientServerTest, GetJobInfoWithoutInstructions)
+{
+  // Workspace-only procedure: JobInfo without instruction tree
+  sup::oac_tree::Procedure proc;
+  ASSERT_TRUE(proc.AddVariable("var", sup::oac_tree::GlobalVariableRegistry().Create("Local")));
+  sup::oac_tree::InstructionMap instr_map{nullptr};
+  auto job_info = sup::oac_tree::utils::CreateJobInfo(proc, instr_map);
+  ASSERT_EQ(job_info.GetRootInstructionInfo(), nullptr);
+
+  const sup::dto::uint32 n_jobs = 42u;
+  const sup::dto::uint32 job_id = 32u;
+  EXPECT_CALL(m_job_manager, GetNumberOfJobs()).Times(Exactly(1)).WillOnce(Return(n_jobs));
+  EXPECT_CALL(m_job_manager, GetJobInfo(job_id)).Times(Exactly(1)).WillOnce(Return(job_info));
+  auto job_info_reply = m_client_job_manager.GetJobInfo(job_id);
+  EXPECT_EQ(job_info_reply.GetRootInstructionInfo(), nullptr);
   EXPECT_EQ(job_info_reply, job_info);
 }
 
