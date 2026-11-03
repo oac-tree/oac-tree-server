@@ -50,8 +50,11 @@ void AutomationServer::AddJob(std::unique_ptr<sup::oac_tree::Procedure> proc)
   auto idx = static_cast<dto::uint32>(m_jobs.size());
   auto n_vars = GetNumberOfVariables(*proc);
   auto job_info_io = m_protocol_factory.CreateJobInfoIO(idx, n_vars);
+  // Constructing the job may throw (e.g. procedure setup failure). Do this before touching the
+  // member containers, so that a failure leaves the server unchanged.
+  sup::oac_tree::LocalJob job{std::move(proc), *job_info_io};
   (void)m_job_info_ios.emplace_back(std::move(job_info_io));
-  (void)m_jobs.emplace_back(std::move(proc), *m_job_info_ios.back());
+  (void)m_jobs.emplace_back(std::move(job));
 }
 
 std::string AutomationServer::GetServerPrefix() const
