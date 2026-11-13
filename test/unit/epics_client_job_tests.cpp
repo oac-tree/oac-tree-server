@@ -24,6 +24,7 @@
 
 #include <sup/oac-tree-server/automation_server.h>
 #include <sup/oac-tree-server/epics_utils.h>
+#include <sup/oac-tree-server/epics/epics_client_job_manager.h>
 #include <sup/oac-tree-server/exceptions.h>
 
 #include <sup/oac-tree/instruction_map.h>
@@ -101,6 +102,32 @@ TEST_F(EPICSClientJobTests, ConstructorError)
 {
   auto job = m_client_mgr->CreateJob(999, m_job_info_io);
   EXPECT_EQ(job.get(), nullptr);
+}
+
+TEST_F(EPICSClientJobTests, CreateEPICSClientJobFunction)
+{
+  auto job_manager = CreateEPICSJobManager(kTestAutomationServiceName);
+  auto job = CreateEPICSClientJob(*job_manager, 0, CreateEPICSIOClient, m_job_info_io);
+  ASSERT_NE(job.get(), nullptr);
+  EXPECT_EQ(job->GetInfo().GetNumberOfInstructions(), 5);
+
+  // Unknown job index results in a null job
+  auto no_job = CreateEPICSClientJob(*job_manager, 999, CreateEPICSIOClient, m_job_info_io);
+  EXPECT_EQ(no_job.get(), nullptr);
+}
+
+TEST_F(EPICSClientJobTests, MoveConstructAndAssign)
+{
+  auto job_manager = CreateEPICSJobManager(kTestAutomationServiceName);
+  EPICSClientJob job{*job_manager, 0, CreateEPICSIOClient, m_job_info_io};
+
+  EPICSClientJob moved{std::move(job)};
+  EXPECT_EQ(moved.GetInfo().GetNumberOfInstructions(), 5);
+
+  UnitTestHelper::TestJobInfoIO other_job_info_io;
+  EPICSClientJob other{*job_manager, 0, CreateEPICSIOClient, other_job_info_io};
+  other = std::move(moved);
+  EXPECT_EQ(other.GetInfo().GetNumberOfInstructions(), 5);
 }
 
 TEST_F(EPICSClientJobTests, JobCommands)
