@@ -22,6 +22,8 @@
 
 #include <sup/oac-tree-server/base/oac_tree_protocol.h>
 
+#include <sup/oac-tree/constants.h>
+
 #include <gtest/gtest.h>
 
 using namespace sup::oac_tree_server;
@@ -282,4 +284,75 @@ TEST_F(SupAutoProtocolTest, ResultToString)
   EXPECT_EQ(AutomationServerResultToString(UnknownJobCommand), "UnknownJobCommand");
   EXPECT_EQ(AutomationServerResultToString(ClientReplyRefused), "ClientReplyRefused");
   EXPECT_EQ(AutomationServerResultToString((sup::protocol::ProtocolResult)999), "Unknown ProtocolResult for SUP automation interface: 999");
+}
+
+TEST_F(SupAutoProtocolTest, BreakpointInstructionIndex)
+{
+  auto [valid, idx] = DecodeBreakpointInstructionIndex(GetBreakpointInstructionValue(7u));
+  EXPECT_TRUE(valid);
+  EXPECT_EQ(idx, 7u);
+  // Missing index field
+  EXPECT_FALSE(DecodeBreakpointInstructionIndex(sup::dto::AnyValue{}).first);
+  // Index field of wrong type
+  const sup::dto::AnyValue wrong_type = {{
+    { sup::oac_tree::Constants::kIndexField, "seven" }
+  }};
+  EXPECT_FALSE(DecodeBreakpointInstructionIndex(wrong_type).first);
+}
+
+TEST_F(SupAutoProtocolTest, DecodeInvalidVariableState)
+{
+  auto [value, connected] = DecodeVariableState(sup::dto::AnyValue{});
+  EXPECT_TRUE(sup::dto::IsEmptyValue(value));
+  EXPECT_FALSE(connected);
+  // Missing value field
+  const sup::dto::AnyValue no_value = {{
+    { kVariableConnectedField, true }
+  }};
+  EXPECT_TRUE(sup::dto::IsEmptyValue(DecodeVariableState(no_value).first));
+  // Connected field of wrong type
+  const sup::dto::AnyValue wrong_connected = {{
+    { kVariableValueField, 1 },
+    { kVariableConnectedField, "yes" }
+  }};
+  EXPECT_TRUE(sup::dto::IsEmptyValue(DecodeVariableState(wrong_connected).first));
+}
+
+TEST_F(SupAutoProtocolTest, ParseValueNameWithoutIndexSeparator)
+{
+  auto info = ParseValueName("prefix:noseparator");
+  EXPECT_EQ(info.val_type, ValueNameType::kUnknown);
+}
+
+TEST_F(SupAutoProtocolTest, ExtractIndices)
+{
+  sup::dto::uint32 idx = 0;
+  const sup::dto::AnyValue valid_job = {{ { kJobIndexFieldName, sup::dto::uint32{2} } }};
+  EXPECT_EQ(ExtractJobIndex(valid_job, 3u, idx), sup::protocol::Success);
+  EXPECT_EQ(idx, 2u);
+  EXPECT_EQ(ExtractJobIndex(valid_job, 2u, idx), UnknownJob);
+  EXPECT_EQ(ExtractJobIndex(sup::dto::AnyValue{}, 3u, idx),
+            sup::protocol::ServerProtocolDecodingError);
+  const sup::dto::AnyValue bad_job = {{ { kJobIndexFieldName, "two" } }};
+  EXPECT_EQ(ExtractJobIndex(bad_job, 3u, idx), sup::protocol::ServerProtocolDecodingError);
+
+  const sup::dto::AnyValue valid_instr = {{ { kInstructionIndexFieldName, sup::dto::uint32{2} } }};
+  EXPECT_EQ(ExtractInstructionIndex(valid_instr, 3u, idx), sup::protocol::Success);
+  EXPECT_EQ(ExtractInstructionIndex(valid_instr, 2u, idx), UnknownInstruction);
+  EXPECT_EQ(ExtractInstructionIndex(sup::dto::AnyValue{}, 3u, idx),
+            sup::protocol::ServerProtocolDecodingError);
+  const sup::dto::AnyValue bad_instr = {{ { kInstructionIndexFieldName, "two" } }};
+  EXPECT_EQ(ExtractInstructionIndex(bad_instr, 3u, idx),
+            sup::protocol::ServerProtocolDecodingError);
+}
+
+TEST_F(SupAutoProtocolTest, Base64Codec)
+{
+  const sup::dto::AnyValue value = {{ { "a", 1 }, { "b", "text" } }};
+  auto encoded = Base64EncodeAnyValue(value);
+  auto [decoded, result] = Base64DecodeAnyValue(encoded);
+  EXPECT_TRUE(decoded);
+  EXPECT_EQ(result, value);
+  // Value that was not base64 encoded cannot be decoded
+  EXPECT_FALSE(Base64DecodeAnyValue(value).first);
 }
