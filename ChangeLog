@@ -2,6 +2,7 @@ Changes for 2.8.0:
 
 - Support jobs for procedures without instructions
 - Make AutomationServer::AddJob exception safe
+- Parse websocket message JSON with full precision
 
 Changes for 2.7.0:
 
