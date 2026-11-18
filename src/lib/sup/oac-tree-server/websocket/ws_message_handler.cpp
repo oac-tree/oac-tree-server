@@ -109,7 +109,7 @@ std::string HandleSendJobCommandRequest(const rapidjson::Document& doc, IJobMana
 void HandleUpdateMessage(const std::string& msg, sup::oac_tree::IJobInfoIO& job_info_io)
 {
   rapidjson::Document doc;
-  (void)doc.Parse(msg.c_str());
+  (void)doc.Parse<rapidjson::kParseFullPrecisionFlag>(msg.c_str());
 
   if (doc.HasParseError() || !doc.IsObject())
   {
@@ -132,7 +132,7 @@ void HandleClientJobMessage(const std::string& msg, sup::oac_tree::IJobInfoIO& j
                             const ClientInputCallbacks& callbacks)
 {
   rapidjson::Document doc;
-  (void)doc.Parse(msg.c_str());
+  (void)doc.Parse<rapidjson::kParseFullPrecisionFlag>(msg.c_str());
 
   if (doc.HasParseError() || !doc.IsObject())
   {
@@ -158,7 +158,7 @@ void HandleClientJobMessage(const std::string& msg, sup::oac_tree::IJobInfoIO& j
 std::string HandleJobManagerMessage(const std::string& msg, IJobManager& job_manager)
 {
   rapidjson::Document doc;
-  (void)doc.Parse(msg.c_str());
+  (void)doc.Parse<rapidjson::kParseFullPrecisionFlag>(msg.c_str());
 
   if (doc.HasParseError() || !doc.IsObject())
   {
@@ -180,7 +180,7 @@ std::string HandleJobManagerMessage(const std::string& msg, IJobManager& job_man
 void HandleJobManagerReply(const std::string& msg, MessageReplyHandler& reply_handler)
 {
   rapidjson::Document doc;
-  (void)doc.Parse(msg.c_str());
+  (void)doc.Parse<rapidjson::kParseFullPrecisionFlag>(msg.c_str());
 
   if (doc.HasParseError() || !doc.IsObject())
   {
@@ -197,7 +197,7 @@ void HandleJobManagerReply(const std::string& msg, MessageReplyHandler& reply_ha
 void HandleUserInputReply(const std::string& msg, InputRequestServer& request_server)
 {
   rapidjson::Document doc;
-  (void)doc.Parse(msg.c_str());
+  (void)doc.Parse<rapidjson::kParseFullPrecisionFlag>(msg.c_str());
 
   if (doc.HasParseError() || !doc.IsObject())
   {
@@ -227,7 +227,7 @@ void HandleUserInputReply(const std::string& msg, InputRequestServer& request_se
 std::optional<sup::dto::uint32> ParseNumberOfJobsReply(const std::string& reply)
 {
   rapidjson::Document doc;
-  (void)doc.Parse(reply.c_str());
+  (void)doc.Parse<rapidjson::kParseFullPrecisionFlag>(reply.c_str());
 
   if (doc.HasParseError() || !doc.IsObject())
   {
@@ -243,7 +243,7 @@ std::optional<sup::dto::uint32> ParseNumberOfJobsReply(const std::string& reply)
 std::optional<sup::oac_tree::JobInfo> ParseJobInfoReply(const std::string& reply)
 {
   rapidjson::Document doc;
-  (void)doc.Parse(reply.c_str());
+  (void)doc.Parse<rapidjson::kParseFullPrecisionFlag>(reply.c_str());
 
   if (doc.HasParseError() || !doc.IsObject()
       || !doc.HasMember(kValue) || !doc.HasMember(kType))
@@ -268,7 +268,7 @@ std::optional<sup::oac_tree::JobInfo> ParseJobInfoReply(const std::string& reply
 std::optional<JobSnapshot> ParseJobSnapshotMessage(const std::string& msg)
 {
   rapidjson::Document doc;
-  (void)doc.Parse(msg.c_str());
+  (void)doc.Parse<rapidjson::kParseFullPrecisionFlag>(msg.c_str());
 
   if (!HasValidSnapshotHeader(doc))
   {

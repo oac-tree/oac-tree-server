@@ -40,7 +40,7 @@ namespace
 rapidjson::Document ParseJson(const std::string& json)
 {
   rapidjson::Document doc;
-  doc.Parse(json.c_str());
+  doc.Parse<rapidjson::kParseFullPrecisionFlag>(json.c_str());
   return doc;
 }
 
