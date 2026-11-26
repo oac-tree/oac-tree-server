@@ -74,8 +74,6 @@ public:
   bool WaitForConnection(std::chrono::milliseconds timeout) override;
 
 private:
-  std::string m_host_name;
-  unsigned short m_port;
   std::unique_ptr<WSJobManager> m_job_manager;
 };
 

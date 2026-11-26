@@ -35,8 +35,6 @@ namespace oac_tree_server
 WSClientJobManager::WSClientJobManager(const std::string& host_name, unsigned short port,
                                        std::chrono::milliseconds reply_timeout)
   : IClientJobManager{}
-  , m_host_name(host_name)
-  , m_port(port)
   , m_job_manager{CreateWSJobManager(host_name, port, reply_timeout)}
 {}
 
