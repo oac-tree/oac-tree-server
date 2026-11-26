@@ -57,9 +57,8 @@ protected:
   static void SetUpTestSuite();
   static void TearDownTestSuite();
 
-  static IServerProtocolFactory& GetServerProtocolFactory();
-
-  static AutomationServer m_automation_server;
+  static std::unique_ptr<IServerProtocolFactory> m_server_factory;
+  static std::unique_ptr<AutomationServer> m_automation_server;
   static std::unique_ptr<IMainServer> m_main_server;
 };
 
@@ -195,26 +194,26 @@ FullClientServerStackTest::~FullClientServerStackTest()
   m_client_mgr->SendJobCommand(0, JobCommand::kReset);
 }
 
-AutomationServer FullClientServerStackTest::m_automation_server{
-  FullClientServerStackTest::GetServerProtocolFactory()};
+std::unique_ptr<IServerProtocolFactory> FullClientServerStackTest::m_server_factory{};
+std::unique_ptr<AutomationServer> FullClientServerStackTest::m_automation_server{};
 std::unique_ptr<IMainServer> FullClientServerStackTest::m_main_server{};
-
-IServerProtocolFactory& FullClientServerStackTest::GetServerProtocolFactory()
-{
-  static auto factory = utils::CreateEPICSServerProtocolFactory(kTestAutomationServiceName, 1);
-  return *factory;
-}
 
 void FullClientServerStackTest::SetUpTestSuite()
 {
+  m_server_factory = utils::CreateEPICSServerProtocolFactory(kTestAutomationServiceName, 1);
+  m_automation_server = std::make_unique<AutomationServer>(*m_server_factory);
+
   const auto procedure_string = UnitTestHelper::CreateProcedureString(kWorkspaceSequenceBody);
   auto proc = sup::oac_tree::ParseProcedureString(procedure_string);
-  m_automation_server.AddJob(std::move(proc));
+  m_automation_server->AddJob(std::move(proc));
 
-  m_main_server = GetServerProtocolFactory().CreateMainServer(m_automation_server);
+  m_main_server = m_server_factory->CreateMainServer(*m_automation_server);
 }
 
 void FullClientServerStackTest::TearDownTestSuite()
 {
+  // Stops the job and EPICS threads before static destruction.
   m_main_server.reset();
+  m_automation_server.reset();
+  m_server_factory.reset();
 }
